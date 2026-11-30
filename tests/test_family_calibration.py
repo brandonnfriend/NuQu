@@ -7,8 +7,8 @@ sigma of the exact pion vacuum. Checks:
     limit and sigma bit-identical when the family passes (or below L=4 with no check);
   * the switch off, or no calibration in the lookup, is bit-identical to the pre-gate pooling;
   * the builder's entry: the exact value's 3-decimal quoting precision is part of the tolerance;
-  * the shipped registry: bare n_b=3 L=4 fails (+12.9 MeV/site), squeezed L=2-4 pass, bare L=5
-    has no check.
+  * the shipped registry: bare n_b=3 L=4 and L=5 fail, squeezed L=2-5 pass (2026-11-29);
+    bare n_b=2 L=4 has no check.
 """
 import os
 import sys
@@ -112,11 +112,12 @@ def test_builder_entry_uses_the_exact_value_precision():
 def test_shipped_registry():
     st = lambda fr, nb, L: xb.family_calibration(fr, 3, nb, L)["status"]
     assert st("bare", 3, 4) == "failed"
-    for L in (2, 3, 4):
+    for L in (2, 3, 4, 5):          # squeezed L=5 since 2026-11-29 (319728: +0.22 vs sigma 0.34)
         assert st("gaussian", 3, L) == "passed"
     for L in (2, 3):
         assert st("bare", 3, L) == "passed"
-    assert st("bare", 3, 5) == "missing" and st("bare", 2, 4) == "missing"
+    # bare L=5 since 2026-11-29 (319727: +30.5 = 6.3 sigma); bare n_b=2 L=4 still has no check
+    assert st("bare", 3, 5) == "failed" and st("bare", 2, 4) == "missing"
     # the lookup carries it; calibration=False leaves it out
     assert xb.lookup("bare", 3, 4, 6, 3, "wick")["calibration"]["status"] == "failed"
     assert xb.lookup("bare", 3, 4, 6, 3, "wick", calibration=False)["calibration"] is None

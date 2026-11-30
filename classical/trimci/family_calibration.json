@@ -1,7 +1,7 @@
 {
  "_doc": "Gate 5 of nuqu-2026-10 (family calibration), built by misc/build_family_calibration.py. One entry per (source directory, frame, dim, n_b, L): the pooled A=0 limit vs the exact untruncated pion vacuum. A family FAILS if any extrapolated A=0 cell misses by more than its sigma, PASSES if at least one is within sigma and none miss, and is MISSING otherwise (no A=0 limit, or no exact value). Per-site MeV.",
- "built": "2026-11-24",
- "built_from": "docs/classical/ab_collapse_rule_20261123/ab_collapse_rule.json",
+ "built": "2026-11-29",
+ "built_from": "docs/classical/ab_collapse_rule_20261123/ab_collapse_rule.json + A=0 calibration runs 319726/319727/319728 (data/classical/2026-11-29/, pooled by build_family_calibration._one)",
  "convention": "nuqu-2026-10",
  "entries": [
   {
@@ -213,6 +213,23 @@
    "dim": 3,
    "n_b": 3,
    "L": 4,
+   "source": "2026-11-29/vacuum_calib_319726",
+   "ok": true,
+   "E_ps": 355.20336646545843,
+   "sigma_ps": 5.830521739433692,
+   "bound_ps": 366.8644099443258,
+   "exact_ps": 344.596,
+   "exact_precision_ps": 0.0005,
+   "dev_ps": 10.607366465458426,
+   "dev_over_sigma": 1.8192825512882318,
+   "passed": false,
+   "reason": "A=0 limit 355.2034 \u00b1 5.8305 vs exact 344.596 (\u00b1 0.0005): +10.6074 = 1.82 sigma -> MISSES"
+  },
+  {
+   "frame": "bare",
+   "dim": 3,
+   "n_b": 3,
+   "L": 4,
    "source": "nb_volscaling/nb3",
    "ok": false,
    "E_ps": null,
@@ -224,6 +241,23 @@
    "dev_over_sigma": null,
    "passed": false,
    "reason": "A=0 limit not reported (no seed produced a defensible extrapolation; only the variational upper bound may be quoted): no calibration"
+  },
+  {
+   "frame": "bare",
+   "dim": 3,
+   "n_b": 3,
+   "L": 5,
+   "source": "2026-11-29/vacuum_calib_319727_319728",
+   "ok": true,
+   "E_ps": 382.8124120272098,
+   "sigma_ps": 4.851559817835717,
+   "bound_ps": 392.51553166288124,
+   "exact_ps": 352.328627,
+   "exact_precision_ps": 1e-06,
+   "dev_ps": 30.48378502720982,
+   "dev_over_sigma": 6.283295717625233,
+   "passed": false,
+   "reason": "A=0 limit 382.8124 \u00b1 4.8516 vs exact 352.329 (\u00b1 1e-06): +30.4838 = 6.28 sigma -> MISSES"
   },
   {
    "frame": "bare",
@@ -411,6 +445,23 @@
    "dev_over_sigma": 0.26791102756933965,
    "passed": true,
    "reason": "A=0 limit 344.6411 \u00b1 0.1683 vs exact 344.596 (\u00b1 0.0005): +0.0451 = 0.27 sigma -> calibrated"
+  },
+  {
+   "frame": "gaussian",
+   "dim": 3,
+   "n_b": 3,
+   "L": 5,
+   "source": "2026-11-29/vacuum_calib_319727_319728",
+   "ok": true,
+   "E_ps": 352.55008552080534,
+   "sigma_ps": 0.3388715322978969,
+   "bound_ps": 353.22782858540114,
+   "exact_ps": 352.328627,
+   "exact_precision_ps": 1e-06,
+   "dev_ps": 0.22145852080535633,
+   "dev_over_sigma": 0.65351763042366,
+   "passed": true,
+   "reason": "A=0 limit 352.5501 \u00b1 0.3389 vs exact 352.329 (\u00b1 1e-06): +0.2215 = 0.65 sigma -> calibrated"
   }
  ]
 }
