@@ -173,7 +173,12 @@ The A-sweep turns ON select-core 16000 plus stratified starts; novel stays OFF. 
   (299.5 at 512k, unfinished)** — the dense L=3 search is still basin-limited by ~5/site between seeds (C9's
   L≥3 reliability was measured at A≤10, not at filling 1.0). L=4/L=5 (8 shards, 384 GB) idle behind the squeeze
   campaign. C2 at L≥3 needs NEW CLAIMS_FROZEN rows; re-seal + retire legacy artifacts once the rest lands.
-- **2026-11-24, A=0 vacuum calibration runs PREPPED (awaiting push + go-ahead):** `hpc/detsvsL/submit_vacuum_calibration.sh`
+- **2026-12-01, squeezed L=4 FROZEN + A=0 calibration DONE.** All 33 squeezed L=4 shards at 1,024k (319703 +
+  re-run 319758 for A=2 s2 / A=10 s1, whose first extension OOM'd before a checkpoint and was refused "JSON behind
+  its checkpoint"; a resume fix for that case is still open). All 11 cells extrapolate, σ 0.17–0.26/site, A=10
+  ±0.75 (seed spread, basins); rows in CLAIMS_FROZEN 2026-12-01. Calibration (319726–8): bare L4@2048k +10.6 (1.8σ)
+  and bare L5 +30.5 (6.3σ) FAIL, squeezed L5 +0.22 vs 0.34 PASSES; registry updated (4b3160a).
+- **2026-11-24, A=0 vacuum calibration runs PREPPED (launched 2026-11-24, done — see above):** `hpc/detsvsL/submit_vacuum_calibration.sh`
   — bareL4: extend 294246's bare L=4 A=0 (s0,s1) 512k → 2,048k, PT2 to 1,024k (cap 960 GB); bareL5: fresh, 293963's
   L=5 settings (128k, 3 seeds); sqL5: fresh squeezed L=5 A=0 to 1,024k (2 seeds). Exact vacuum at L=5 = **352.328627 MeV/site**
   (`frame.boson_vacuum_energy`, registered in `external_bounds.json`; reproduces L=2/3/4). Bare Fock-vacuum overlap with the exact
