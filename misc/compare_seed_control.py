@@ -44,6 +44,8 @@ def load_groups(data_dirs):
             if arm is None:                       # tolerate the retired pre-fix naming
                 arm = "uniform" if "uniforminit" in f else "prior"
             cfg = j.get("seed_control_cfg") or {}
+            if cfg.get("seed", 0):                # replicate seed blocks: misc/seed_breadth_summary.py
+                continue
             key = (cfg.get("L", j.get("L")), cfg.get("n_runs", j.get("n_runs")))
             groups.setdefault(key, {})[arm] = {
                 "rows": {r["N_f"]: r for r in j["rows"]},

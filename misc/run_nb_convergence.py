@@ -301,8 +301,24 @@ def _seedctl(arm, L=2, n_runs=16, core=None, **kw):
     out["seed_control_cfg"] = {k: (list(v) if isinstance(v, tuple) else v)
                                for k, v in cfg.items()}
     tag = "vacuuminit" if arm == "prior" else "uniforminit"
-    _save(out, f"studyD{arm}_L{L}d3A1_r{n_runs}_{tag}")
+    # a non-default base seed (a disjoint init block, start k = seed + k) gets its own file; seed 0
+    # keeps the original name, so the 2026-09-15 grid's files and readers are unchanged
+    sfx = f"_s{cfg['seed']}" if cfg.get("seed", 0) else ""
+    _save(out, f"studyD{arm}_L{L}d3A1_r{n_runs}{sfx}_{tag}")
     return out
+
+
+def parse_seedctl_spec(which):
+    """Dctl_<prior|uniform>_L<L>_r<n_runs>[_s<seed>] -> (arm, L, n_runs, seed).
+
+    e.g. Dctl_uniform_L3_r64, or Dctl_prior_L2_r32_s1000 for a replicate whose starts are
+    seeds 1000..1031 (disjoint from seed 0's block). No suffix = seed 0, the original grid."""
+    import re
+    m = re.match(r"Dctl_(prior|uniform)_L(\d+)_r(\d+)(?:_s(\d+))?$", which)
+    if not m:
+        raise SystemExit(f"bad seed-control spec {which!r}; "
+                         "expected Dctl_<prior|uniform>_L<L>_r<n_runs>[_s<seed>]")
+    return m.group(1), int(m.group(2)), int(m.group(3)), int(m.group(4) or 0)
 
 
 def study_Dprior(**kw):
@@ -498,14 +514,8 @@ def main():
     if which in ("Duniform", "seedctl"):
         study_Duniform()
     if which.startswith("Dctl_"):
-        # Dctl_<prior|uniform>_L<L>_r<n_runs>   e.g. Dctl_uniform_L3_r64
-        import re
-        m = re.match(r"Dctl_(prior|uniform)_L(\d+)_r(\d+)$", which)
-        if not m:
-            raise SystemExit(f"bad seed-control spec {which!r}; "
-                             "expected Dctl_<prior|uniform>_L<L>_r<n_runs>")
-        arm, L, nr = m.group(1), int(m.group(2)), int(m.group(3))
-        _seedctl(arm, L=L, n_runs=nr)
+        arm, L, nr, seed = parse_seedctl_spec(which)
+        _seedctl(arm, L=L, n_runs=nr, **({"seed": seed} if seed else {}))
     if which.startswith("hist_"):
         import re
         m = re.match(r"hist_L(\d+)A(\d+)", which)      # hist_L2A8 / hist_L2A32 / hist_L3A27

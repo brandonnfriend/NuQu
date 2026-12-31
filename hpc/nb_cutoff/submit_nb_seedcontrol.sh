@@ -39,11 +39,22 @@
 #
 # Run from $REPO/hpc/nb_cutoff/ ON THE PINNED SUBMIT NODE (ssh hep-submit):
 #   cd /nfs_scratch/bfriend3/NuQu/NuQu && git fetch origin -q \
-#       && git checkout remediation/vertex-fix && git reset --hard origin/remediation/vertex-fix
+#       && git checkout <branch> && git reset --hard origin/<branch>
 #   cd hpc/nb_cutoff
-#   sh submit_nb_seedcontrol.sh test   # 1 shard, prior arm only -- validates the env path
-#   sh submit_nb_seedcontrol.sh        # both arms at L=2, n_runs=16
-#   sh submit_nb_seedcontrol.sh grid   # multi-L x breadth campaign (14 shards)
+#   sh submit_nb_seedcontrol.sh test       # 1 shard, prior arm only -- validates the env path
+#   sh submit_nb_seedcontrol.sh            # both arms at L=2, n_runs=16
+#   sh submit_nb_seedcontrol.sh grid       # multi-L x breadth campaign (14 shards)
+#   sh submit_nb_seedcontrol.sh breadth32  # the 32-start point the grid skipped (12 shards)
+#
+# MODE=breadth32 (2026-12-30). The methods text says 16 starts fail and 64/256 converge at L=2,
+# and production uses 32, which the grid never ran. Same settings as the grid's L=2 rows:
+#   * r32 at seed 0, BOTH arms: the literal missing rung (starts = seeds 0..31, nested in r64);
+#   * r16 and r64 at seed 0, prior arm: re-runs of the grid at today's code, which must reproduce
+#     2437.7399 / 2425.9118 MeV at N_f=8 or the new rung is not comparable;
+#   * r16 and r32 at seeds 1000/2000/3000/4000, prior arm: DISJOINT start blocks, so "32 is
+#     enough" is a success rate over independent tries, not one nested draw, with 16 beside it.
+# Each L=2 shard took 1-10 min and < 0.5 GB in the grid. Read with
+#   python -m misc.seed_breadth_summary --data <pulled dir> data/classical/<date>/seed_control_293942
 set -eu
 MODE="${1:-run}"
 CAMPAIGN="seedctl-$(date +%Y%m%d-%H%M%S)"
@@ -70,6 +81,12 @@ elif [ "$MODE" = "grid" ]; then
   for R in 16 64; do
     printf 'Dctl_prior_L3_r%s 64G 24\nDctl_uniform_L3_r%s 64G 24\n' "$R" "$R" >> "$SH"
     printf 'Dctl_prior_L4_r%s 96G 24\nDctl_uniform_L4_r%s 96G 24\n' "$R" "$R" >> "$SH"
+  done
+elif [ "$MODE" = "breadth32" ]; then
+  printf 'Dctl_prior_L2_r32 4G 8\nDctl_uniform_L2_r32 4G 8\n' >> "$SH"
+  printf 'Dctl_prior_L2_r16 4G 8\nDctl_prior_L2_r64 4G 8\n' >> "$SH"
+  for S in 1000 2000 3000 4000; do
+    printf 'Dctl_prior_L2_r16_s%s 4G 8\nDctl_prior_L2_r32_s%s 4G 8\n' "$S" "$S" >> "$SH"
   done
 else
   printf 'Dprior 48G 16\nDuniform 48G 16\n' > "$SH"
