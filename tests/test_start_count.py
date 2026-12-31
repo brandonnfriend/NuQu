@@ -63,7 +63,7 @@ def test_analyze():
         shutil.rmtree(d)
 
 
-def test_submit_grid():
+def _grid(mode=None):
     tmp = tempfile.mkdtemp()
     try:
         shutil.copy(os.path.join(_ROOT, "hpc", "detsvsL", "submit_start_count.sh"), tmp)
@@ -73,15 +73,18 @@ def test_submit_grid():
         os.chmod(stub, 0o755)
         env = {k: v for k, v in os.environ.items() if k not in ("SEEDS", "P0RUNS", "MAXCORE")}
         env["PATH"] = os.path.join(tmp, "bin") + os.pathsep + env["PATH"]
-        p = subprocess.run(["sh", "submit_start_count.sh"], cwd=tmp, env=env,
+        p = subprocess.run(["sh", "submit_start_count.sh"] + ([mode] if mode else []), cwd=tmp, env=env,
                            capture_output=True, text=True)
         assert p.returncode == 0, p.stderr
-        cdir = [x for x in os.listdir(tmp) if x.startswith("campaign_") and x.endswith("startcount")][0]
+        tag = "startcountA8" if mode == "a8" else "startcount"
+        cdir = [x for x in os.listdir(tmp) if x.startswith("campaign_") and x.endswith(tag)][0]
         keys = "CAMP FRAME NB L A SEED MAXCORE NRUNGS P0RUNS MEM CPUS MAXRUNGSEC PRIO".split()
         rows = [dict(zip(keys, ln.split())) for ln in open(os.path.join(tmp, cdir, "grid.txt"))]
         assert [r["SEED"] for r in rows] == ["0", "1", "2", "3"]
+        want = ("8", "128", "172800") if mode == "a8" else ("1", "64", "86400")
         for r in rows:
-            assert (r["FRAME"], r["NB"], r["L"], r["A"], r["P0RUNS"]) == ("bare", "3", "2", "1", "64")
+            assert (r["FRAME"], r["NB"], r["L"], r["P0RUNS"]) == ("bare", "3", "2", "64")
+            assert (r["A"], r["MEM"], r["MAXRUNGSEC"]) == want
             top = max(1000 * 2 ** k for k in range(int(r["NRUNGS"])) if 1000 * 2 ** k <= int(r["MAXCORE"]))
             assert top == int(r["MAXCORE"]) == 256000      # the ladder really ends at MAXCORE
         sub = open(os.path.join(tmp, cdir, "startcount.sub")).read()
@@ -91,6 +94,21 @@ def test_submit_grid():
             assert s in sub, s
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_submit_grid():
+    """Default mode is the A=1 grid that ran as 340914, unchanged."""
+    _grid()
+
+
+def test_submit_grid_a8():
+    _grid("a8")
+
+
+def test_submit_bad_mode():
+    p = subprocess.run(["sh", os.path.join(_ROOT, "hpc", "detsvsL", "submit_start_count.sh"), "zz"],
+                       capture_output=True, text=True, cwd=tempfile.gettempdir())
+    assert p.returncode == 2
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/bin/sh
-# HOW MANY STARTS ARE ENOUGH? GROW EVERY START TO 256k (2026-12-30).
+# HOW MANY STARTS ARE ENOUGH? GROW EVERY START TO 256k (2026-12-30; A=1 ran as 340914, mode a8 added 2026-12-31).
 #
 # WHY. The classical-methods text says 16 starts fail and 64/256 agree, from the seed-control
 # grid (L=2, A=1, a FIXED 4000-det core, the old pick-the-best-at-that-core ensemble). Production
@@ -34,8 +34,24 @@
 # Retrieve and read:
 #     rsync -az --exclude '*.npz' hep:<shards dir>/ data/classical/$(date +%F)/start_count_<cluster>/
 #     python -m misc.start_count_test --data data/classical/<date>/start_count_<cluster>
+#
+# MODE a8 (2026-12-31): `sh submit_start_count.sh a8`. A=1 (340914) came back trivial: all 256
+# starts merged by 16k and were identical at 256k, so the count only mattered at <= 4k cores. At
+# filling 1.0 (L=2, A=8) production starts are still spread at 16k (median ~20/site above the best,
+# ~6 of 96 near it, 293963), and DMRG sits ~0.7/site below the bare A=8 E-infinity, so this is the
+# case where the start count could matter. Same grid, A=8. Cost scaled from A=1 (2.6-4.2 h, 35-39 GB)
+# by the ~3x per-rung wall of production A=8 vs A=1: ~8-12 h per shard. Memory: a single A=8 solve
+# at 256k peaks ~5 GB (294246), x16 workers + trails -> 128 GB requested (doubling on a hold to the
+# 256 GB cap). The select stage is not resumable, so a hold costs the whole shard: the request is
+# sized to avoid one. Per-rung wall limit 48 h (the whole select stage is rung 0).
 set -eu
-BASE="$(date +%Y%m%d-%H%M%S)-startcount"
+MODE="${1:-a1}"
+case "$MODE" in
+  a1) A=1; MEM=64;  MAXRUNGSEC=86400;  TAG=startcount ;;
+  a8) A=8; MEM=128; MAXRUNGSEC=172800; TAG=startcountA8 ;;
+  *) echo "unknown mode $MODE (a1 | a8)" >&2; exit 2 ;;
+esac
+BASE="$(date +%Y%m%d-%H%M%S)-${TAG}"
 QIS='requirements = (Machine == "qis1.hep.wisc.edu") || (Machine == "qis2.hep.wisc.edu") || (Machine == "qis3.hep.wisc.edu")'
 SEEDS="${SEEDS:-0 1 2 3}"
 P0RUNS="${P0RUNS:-64}"
@@ -52,7 +68,7 @@ mkdir -p "campaign_${BASE}/logs"
 G="campaign_${BASE}/grid.txt"; : > "$G"
 for S in $SEEDS; do
   printf '%s %s %s %s %s %s %s %s %s %s %s %s %s\n' \
-    "${BASE}-nb${NB}" bare "$NB" 2 1 "$S" "$MAXCORE" "$NRUNGS" "$P0RUNS" 64 16 86400 $(( 60 - S )) >> "$G"
+    "${BASE}-nb${NB}" bare "$NB" 2 "$A" "$S" "$MAXCORE" "$NRUNGS" "$P0RUNS" "$MEM" 16 "$MAXRUNGSEC" $(( 60 - S )) >> "$G"
 done
 
 cat > "campaign_${BASE}/startcount.sub" <<EOF
@@ -79,7 +95,7 @@ Log                     = campaign_${BASE}/logs/campaign.log
 queue ${VARS} from ${G}
 EOF
 condor_submit "campaign_${BASE}/startcount.sub"
-echo "startcount  LOGS=campaign_${BASE}  jobs=$(wc -l < "$G")"
+echo "${MODE}  A=${A}  LOGS=campaign_${BASE}  jobs=$(wc -l < "$G")"
 echo "Shards: hpc/detsvsL/campaign_${BASE}-nb${NB}/shards/"
 echo "Then: python -m misc.start_count_test --data data/classical/<date>/start_count_<cluster>"
 exit 0
