@@ -85,6 +85,31 @@ def _trace_context(args, H, ladder_rungs):
     return traced(None, sink=DirSink(tdir, sel, sites, full))
 
 
+def _rungcore_dir(args, Hbare, has_gaussian):
+    """NUQU_KEEP_RUNG_CORES=1: the directory <shard dir>/../rungcores/<shard stem>/ where
+    on_rung keeps every rung's core (r<core>.npz), plus frame.json with the squeeze the
+    frame applies (gaussian frames: the analytic per-mode (r*, phi) of frame.analytic_squeeze,
+    which frame_workflow.optimize_frame applies as squeeze_terms(H, -r, phi); recomputed here
+    from the same bare H, output only). Unset: None, and nothing extra is written."""
+    if os.environ.get("NUQU_KEEP_RUNG_CORES", "0") != "1":
+        return None
+    stem = os.path.splitext(os.path.basename(args.out))[0]
+    d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(args.out))), "rungcores", stem)
+    os.makedirs(d, exist_ok=True)
+    info = {"frame": args.frame, "L": args.L, "dim": args.dim, "n_b": args.n_b,
+            "n_bos_modes": int(Hbare.n_bos_modes),
+            "mode_order": "mode b = site b//3, pion species b%3"}
+    if has_gaussian:
+        from classical.trimci import frame as _frame
+        r, phi = _frame.analytic_squeeze(Hbare)
+        info.update({"squeeze": "analytic per-mode r* (applied as squeeze_terms(H, -r, phi))",
+                     "r": [float(x) for x in r], "phi": [float(x) for x in phi]})
+    with open(os.path.join(d, "frame.json"), "w") as fh:
+        json.dump(info, fh, indent=1)
+    print(f"[frameshard] KEEP_RUNG_CORES on -> {d}")
+    return d
+
+
 def _mean_occupation(res, n_bos):
     """Mean boson occupation per mode of the (framed) ground state -- a near-vacuum
     diagnostic. Basis-dependent: ~0 in the squeeze frame (by design), physical in the
@@ -426,6 +451,7 @@ def main():
             "restart_manifest": build_manifest(extra={"argv": sys.argv[1:]}),
         })
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    rungcore_dir = _rungcore_dir(args, Hbare, has_gaussian)
 
     def save():
         tmp = args.out + ".tmp"
@@ -521,6 +547,17 @@ def main():
                 save()
             except Exception as e:                   # never let a checkpoint kill the ladder
                 print(f"[frameshard] checkpoint failed at rung {r['core']}: {e}")
+        # NUQU_KEEP_RUNG_CORES=1 (output only, default off): keep EVERY rung's core, not
+        # just the last checkpoint, at <campaign>/rungcores/<shard>/r<core>.npz.
+        if rungcore_dir is not None:
+            try:
+                np.savez_compressed(os.path.join(rungcore_dir, f"r{int(r['core'])}.npz"),
+                                    ferm_arr=np.asarray(res.ferm_arr), bos_arr=np.asarray(res.bos_arr),
+                                    coeffs=np.asarray(res.coeffs), energy=float(res.energy),
+                                    E_var=float(r["E_var"]), core=int(r["core"]),
+                                    phase=str(r.get("phase", "")))
+            except Exception as e:                   # never let an output hook kill the ladder
+                print(f"[frameshard] rung-core save failed at rung {r['core']}: {e}")
         # TEST HOOK (tests/test_resume_ladder.py): die hard right after this rung was saved,
         # the way an OOM kill would, so the resume path is exercised deterministically.
         die = os.environ.get("NUQU_TEST_DIE_AFTER_RUNG_INDEX")

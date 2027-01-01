@@ -173,6 +173,9 @@ The A-sweep turns ON select-core 16000 plus stratified starts; novel stays OFF. 
   (299.5 at 512k, unfinished)** — the dense L=3 search is still basin-limited by ~5/site between seeds (C9's
   L≥3 reliability was measured at A≤10, not at filling 1.0). L=4/L=5 (8 shards, 384 GB) idle behind the squeeze
   campaign. C2 at L≥3 needs NEW CLAIMS_FROZEN rows; re-seal + retire legacy artifacts once the rest lands.
+- **2027-01-01, frame-opt figure cores STAGED.**
+  - `NUQU_KEEP_RUNG_CORES=1` in `misc/run_frame_shard.py` (output only, default off) keeps every rung's core at `<campaign>/rungcores/<shard>/r<core>.npz`, plus `frame.json` with the squeeze applied (analytic per-mode r*, φ).
+  - `hpc/detsvsL/submit_frame_opt_cores.sh` re-runs the production shards {bare, gaussian} × L=2,3 × A=0,4 × seeds 0,1 (16 shards) with that switch on, for `figures/fig1/frame_opt/DATA_REQUEST.md`.
 - **2026-12-31, start-count tests DONE + traced TrimCI figure run STAGED.**
   - *Grow-every-start tests.* These are bare n_b=3 L=2 runs with every one of 256 starts grown to 256k (`hpc/detsvsL/submit_start_count.sh`, read with `misc/start_count_test.py`).
     - A=1 (340914): all starts are identical by 16k.
