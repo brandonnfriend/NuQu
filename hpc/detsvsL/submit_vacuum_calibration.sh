@@ -18,9 +18,11 @@
 #           to 65,536, 32 starts, 4 select workers), so it calibrates that family as run. Seeds
 #           0,1,2. Each finished shard checkpoints its 128k core, so it can be EXTENDED later.
 #   sqL5    FRESH squeezed L=5 A=0 to 1,024,000 with PT2 to 512,000 (the depth squeezed L=4
-#           needed). 16 select starts: at A=0 there are no nucleon arrangements to stratify over,
-#           so more starts only re-sample the boson init. Seeds 0,1 (squeezed L=4 A=0 seeds agree
-#           to 0.000/site).
+#           needed). Seeds 0,1 (squeezed L=4 A=0 seeds agree to 0.000/site). Select starts:
+#           P0RUNS_SQ5, default 32 since 2026-12-31. 319728 ran 16: at A=0 there are no nucleon
+#           arrangements to stratify over, so starts only re-sample the boson init, and its 16
+#           starts agreed to 0.003/site at 16k (seeds to 1e-4 MeV at 1,024k). The re-run at 32
+#           puts every reported result on >= 32 starts; P0RUNS_SQ5=16 reproduces 319728.
 #
 # WHAT TO EXPECT (computed 2026-11-24, frame.analytic_bogoliubov): the bare Fock vacuum's overlap
 # with the exact pion vacuum is 0.57 / 7.3e-2 / 8.4e-4 / 3.5e-7 at L=2/3/4/5 (<N> = 1.2 / 5.5 /
@@ -60,6 +62,7 @@ NB=3
 SEEDS_L4="${SEEDS_L4:-0 1}"
 SEEDS_BL5="${SEEDS_BL5:-0 1 2}"
 SEEDS_SQ5="${SEEDS_SQ5:-0 1}"
+P0RUNS_SQ5="${P0RUNS_SQ5:-32}"
 MAXHOLDS="${MAXHOLDS:-4}"
 
 SRC_SHARDS="campaign_${SRC_CAMPAIGN}-nb${NB}/shards"
@@ -130,7 +133,7 @@ arm_bareL5() {
 arm_sqL5() {
   G="campaign_${BASE}/sqL5.txt"; : > "$G"
   for S in $SEEDS_SQ5; do
-    row "${BASE}-nb${NB}" gaussian "$NB" 5 0 "$S" 1024000 512000 11 384 24 86400 $(( 85 - S )) 8 16 0 >> "$G"
+    row "${BASE}-nb${NB}" gaussian "$NB" 5 0 "$S" 1024000 512000 11 384 24 86400 $(( 85 - S )) 8 "$P0RUNS_SQ5" 0 >> "$G"
   done
   submit_grid sqL5 "$G" 768
 }

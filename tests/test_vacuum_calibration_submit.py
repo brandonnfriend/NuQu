@@ -36,7 +36,7 @@ def _setup(ckpt_seeds=(0, 1, 2)):
 
 
 def _run(tmp, mode):
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("SEEDS_", "MAXHOLDS"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SEEDS_", "MAXHOLDS", "P0RUNS_"))}
     env["PATH"] = os.path.join(tmp, "bin") + os.pathsep + env["PATH"]
     return subprocess.run(["sh", "submit_vacuum_calibration.sh", mode], cwd=tmp, env=env,
                           capture_output=True, text=True)
@@ -92,8 +92,8 @@ def test_all_arms():
         rows, _ = arms["sqL5"]
         assert [r["SEED"] for r in rows] == ["0", "1"]
         for r in rows:
-            assert (r["FRAME"], r["L"], r["MAXCORE"], r["PT2CAP"], r["EXT"]) == \
-                ("gaussian", "5", "1024000", "512000", "0")
+            assert (r["FRAME"], r["L"], r["MAXCORE"], r["PT2CAP"], r["P0RUNS"], r["EXT"]) == \
+                ("gaussian", "5", "1024000", "512000", "32", "0")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
