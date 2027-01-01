@@ -173,6 +173,16 @@ The A-sweep turns ON select-core 16000 plus stratified starts; novel stays OFF. 
   (299.5 at 512k, unfinished)** — the dense L=3 search is still basin-limited by ~5/site between seeds (C9's
   L≥3 reliability was measured at A≤10, not at filling 1.0). L=4/L=5 (8 shards, 384 GB) idle behind the squeeze
   campaign. C2 at L≥3 needs NEW CLAIMS_FROZEN rows; re-seal + retire legacy artifacts once the rest lands.
+- **2026-12-31, start-count tests DONE + traced TrimCI figure run STAGED.**
+  - *Grow-every-start tests.* These are bare n_b=3 L=2 runs with every one of 256 starts grown to 256k (`hpc/detsvsL/submit_start_count.sh`, read with `misc/start_count_test.py`).
+    - A=1 (340914): all starts are identical by 16k.
+    - A=8 (340915): the 16k pick lands within 0.027 MeV/site of the best any start reached for 32 or more starts (16 starts: 0.13). Adding starts does not close it: it is a pick between nearly equal cluster placements, about the size of the seed spread already in σ.
+    - No frozen number changes.
+    - Production start counts differ by campaign (16/32/48/64). The 16 is the squeezed L=5 A=0 calibration, where all starts share one (empty) nucleon arrangement.
+  - *Iteration traces for the fig1 TrimCI panel.* `misc/trimci_trace.py` wraps graph_arrays' stage functions; no solver change, and the traced run is bit-identical.
+    - `NUQU_TRACE=1` in `misc/run_frame_shard.py` streams a production shard's iterations to `<campaign>/trace/`.
+    - Production never runs the local trim (pool_factor 3, local_keep_ratio 4), so a production cycle is expand → global trim.
+    - The laptop replay of 293963 is in `data/classical/2026-12-31/trimci_trace_293963_A4_s0`. The cluster run is `hpc/detsvsL/submit_trimci_trace.sh` (L=2 A=4, seeds 0 and 1).
 - **2026-12-01, squeezed L=4 FROZEN + A=0 calibration DONE.** All 33 squeezed L=4 shards at 1,024k (319703 +
   re-run 319758 for A=2 s2 / A=10 s1, whose first extension OOM'd before a checkpoint and was refused "JSON behind
   its checkpoint"; a resume fix for that case is still open). All 11 cells extrapolate, σ 0.17–0.26/site, A=10

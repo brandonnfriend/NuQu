@@ -61,6 +61,30 @@ def phase0_seed_base(seed, stride, phase0_runs):
     return int(seed) * int(stride)
 
 
+def _trace_context(args, H, ladder_rungs):
+    """NUQU_TRACE=1: a misc.trimci_trace recorder streaming every iteration of this run to
+    <shard dir>/../trace/<shard stem>/ (pools saved for the rungs in NUQU_TRACE_FULL_RUNGS,
+    default "1000 2000 16000"). Unset: a no-op context, so the default run is unchanged.
+    A restarted job moves an earlier trace aside rather than appending to it."""
+    import contextlib
+    if os.environ.get("NUQU_TRACE", "0") != "1":
+        return contextlib.nullcontext()
+    from misc.trimci_trace import traced, DirSink
+    stem = os.path.splitext(os.path.basename(args.out))[0]
+    tdir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(args.out))), "trace", stem)
+    if os.path.isdir(tdir) and os.listdir(tdir):
+        os.rename(tdir, f"{tdir}.prev{int(time.time())}")
+    # separators: space, comma or underscore (Condor's environment string cannot hold spaces)
+    full = [int(x) for x in os.environ.get("NUQU_TRACE_FULL_RUNGS", "1000 2000 16000")
+            .replace("_", " ").replace(",", " ").split()]
+    sc = args.phase0_select_core
+    rungs = sorted(int(r) for r in ladder_rungs)
+    sel = [r for r in rungs if sc is not None and r <= sc] or rungs[:1]
+    sites = int(H.meta.get("num_sites") or args.L ** args.dim)
+    print(f"[frameshard] TRACE on -> {tdir} (select rungs {sel}, pools at {full})")
+    return traced(None, sink=DirSink(tdir, sel, sites, full))
+
+
 def _mean_occupation(res, n_bos):
     """Mean boson occupation per mode of the (framed) ground state -- a near-vacuum
     diagnostic. Basis-dependent: ~0 in the squeeze frame (by design), physical in the
@@ -539,16 +563,21 @@ def main():
             # GROW within the frozen frame: Phase-0 ensemble at the smallest rung, then
             # warm-start each rung from the previous core (no from-scratch redo). Monotone
             # -> smooth convergence curve for the cost extrapolation.
-            growing_ladder(
-                Hind, A, ladder_rungs, phase0_runs=args.phase0_runs, seed=p0_base,
-                pt2_diag=pt2_diag, verbose=True, on_rung=on_rung,
-                max_rung_seconds=args.max_rung_seconds, pt2_max_core=args.pt2_max_core,
-                select_core=args.phase0_select_core, init_strategy=args.phase0_init,
-                novel_ferm_frac=args.novel_ferm_frac, novel_keep_frac=args.novel_keep_frac,
-                phase0_workers=args.phase0_workers,
-                resume=(None if resume is None else
-                        {"core": resume["core"], "start_index": resume["start_index"],
-                         **({"rerecord": resume["rerecord"]} if "rerecord" in resume else {})}))
+            # NUQU_TRACE=1 (output only, default off): record every expand/trim iteration of
+            # this run to <campaign>/trace/<shard>/ via misc/trimci_trace.py. The stage
+            # functions are wrapped, not changed, so the solve is bit-identical either way.
+            trace_cm = _trace_context(args, Hind, ladder_rungs)
+            with trace_cm:
+                growing_ladder(
+                    Hind, A, ladder_rungs, phase0_runs=args.phase0_runs, seed=p0_base,
+                    pt2_diag=pt2_diag, verbose=True, on_rung=on_rung,
+                    max_rung_seconds=args.max_rung_seconds, pt2_max_core=args.pt2_max_core,
+                    select_core=args.phase0_select_core, init_strategy=args.phase0_init,
+                    novel_ferm_frac=args.novel_ferm_frac, novel_keep_frac=args.novel_keep_frac,
+                    phase0_workers=args.phase0_workers,
+                    resume=(None if resume is None else
+                            {"core": resume["core"], "start_index": resume["start_index"],
+                             **({"rerecord": resume["rerecord"]} if "rerecord" in resume else {})}))
         else:
             _adaptive_ladder_solve(
                 Hind, A, args.ladder_start, args.n_rungs, solver, pt2_diag,
